@@ -1,0 +1,302 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<External>null</External>
+	<External>nil</External>
+	<Item class="Script" referent="RBX07C2829CA88D4F32B2B5AB0707099E62">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<bool name="Disabled">false</bool>
+			<Content name="LinkedSource"><null></null></Content>
+			<string name="Name">MePhoneGuiPlugin</string>
+			<token name="RunContext">3</token>
+			<string name="ScriptGuid">{CEC075B1-0FF2-4C90-8CEB-7AFAA17DCF14}</string>
+			<ProtectedString name="Source"><![CDATA[-- Create a toolbar and button
+local toolbar = plugin:CreateToolbar("MePhoneTools")
+local button = toolbar:CreateButton("233133MePhone", "Toggle MeGui", "rbxassetid://77149388260327")
+local Selection = game:GetService("Selection")
+local InsertService = game:GetService("InsertService")
+local RunService = game:GetService("RunService")
+local camera = workspace.CurrentCamera
+local configModule = script.Config
+local config = require(configModule)
+button.Enabled = true
+-- DockWidget info
+local widgetInfo = DockWidgetPluginGuiInfo.new(
+	Enum.InitialDockState.Left, -- Default dock position
+	true,  -- Initially enabled
+	true,  -- Override previous enabled state
+	300,   -- Default width
+	200,   -- Default height
+	150,   -- Minimum width
+	100    -- Minimum height
+)
+
+local widgetInfoSecond = DockWidgetPluginGuiInfo.new(
+	Enum.InitialDockState.Float, -- Default dock position
+	false,  -- Initially enabled
+	true,  -- Override previous enabled state
+	300,   -- Default width
+	200,   -- Default height
+	150,   -- Minimum width
+	150    -- Minimum height
+)
+
+-- Create the DockWidget
+local dockWidget = plugin:CreateDockWidgetPluginGui("MePhoneDock", widgetInfo)
+dockWidget.Title = "MeGui"
+local specialWidget = plugin:CreateDockWidgetPluginGui("MePhoneSpecialDock", widgetInfoSecond)
+specialWidget.Title = "Assets"
+local updateWidget = plugin:CreateDockWidgetPluginGui("MePhoneUpdateNotesDock", widgetInfoSecond)
+updateWidget.Title = "MeGui Update Notes"
+function makeFrame(Parent)
+	local frame = Instance.new("ScrollingFrame")
+	frame.Size = UDim2.new(1, 0, 1, 0)
+	frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+	frame.Parent = Parent
+	Instance.new("UIListLayout", frame)
+	return frame
+end
+local frame = makeFrame(dockWidget)
+local frameSpecial = makeFrame(specialWidget)
+local frameUpdates = makeFrame(updateWidget)
+
+function makeButton(name, text, richtextenabled, parent)
+	richtextenabled = richtextenabled or false
+	parent = parent or frame
+	local nbutton = Instance.new("TextButton")
+	local sound = Instance.new("Sound")
+	sound.Parent = nbutton
+	sound.SoundId = "rbxassetid://12221976"
+	nbutton.Size = UDim2.new(1, 0,0.1,0)
+	nbutton.Name = name
+	nbutton.Text = text
+	nbutton.Parent = parent
+	nbutton.RichText = richtextenabled
+	nbutton.TextScaled = true
+	nbutton.BorderSizePixel = 1
+	nbutton.Font = Enum.Font.Antique
+	nbutton.AutoButtonColor = false
+	nbutton.MouseButton1Down:Connect(function()
+		local original = nbutton.BackgroundColor3
+		sound:Play()
+		nbutton.BackgroundColor3 = Color3.new(0.5, 1, 0.5)
+		nbutton.MouseButton1Up:Once(function()
+			nbutton.BackgroundColor3 = original
+		end)
+	end)
+	return nbutton
+end
+function makeTextInput(placeHolder, onEntered:(string)->()?)
+	local textinput = Instance.new("TextBox")
+	local sound = Instance.new("Sound")
+	sound.SoundId = "rbxassetid://12221976"
+	sound.Parent = textinput
+	textinput.Parent = frame
+	textinput.PlaceholderText = placeHolder
+	textinput.Size = UDim2.new(1, 0,0.1,0)
+	textinput.Text = ""
+	local isfocused = false
+	textinput.Focused:Connect(function()
+		isfocused = true
+	end)
+	textinput.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Keyboard then
+			sound:Play()
+		end
+	end)
+	if onEntered then
+		textinput.FocusLost:Connect(function(enterpressed)
+			isfocused = false
+			if enterpressed and onEntered then
+				onEntered(textinput.Text)
+				textinput.Text = ""
+			end
+		end)
+	end
+	return textinput
+end
+local lbutton = makeButton("Lava", "Click to make lava!")
+local sbutton = makeButton("DisappearBlockMaker", "Click me to make a disappearing block!")
+local importMePhoneAssetsButton = makeButton("SupportMePhone", `<s>Click me to see mephone's <font color="rgb(0,255,0)">special</font> assets!</s>`, true)
+local updateNotes = makeButton("Notes", [[Click to view Notes <font color="rgb(0,255,0)">UPDATE v1.0</font>]], true)
+local adminButton = makeButton("InsertAdmin", "Insert Admin Commands", false)
+local actorsButton = makeButton("ImportActors", "Click to load MePhone's Actor Module!", false, frameSpecial)
+local combatButton = makeButton("ImportCombat", "Click to load MePhone's Combat Model!", false, frameSpecial)
+local updateNotesLabel = makeButton("Label", "", true, frameUpdates)
+local gameNotes = makeTextInput("Make Game note", function(text)
+	plugin:SetSetting("2331Mephone_GameNotes"..game.Name, text)
+	print("Updated!")
+end)
+local seeGameNotes = makeButton("GameNotesView", "View Game Note")
+
+-- Toggle widget with button
+button.Click:Connect(function()
+	dockWidget.Enabled = not dockWidget.Enabled
+end)
+lbutton.Activated:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		local part = Instance.new("Part")
+		part.Size = Vector3.new(2,1,1)
+		part.BrickColor = BrickColor.Red()
+		part.Parent = workspace
+		part.Anchored = true
+		part.Name = "LAVA"
+		part.Position = camera.CFrame.Position + camera.CFrame.LookVector * 10
+		Selection:Set({part})
+		local lavscript = Instance.new("Script")
+		lavscript.Parent = part
+		lavscript.Source = [[
+local part = script.Parent
+part.Touched:Connect(function(hit)
+	local model = hit:FindFirstAncestorOfClass("Model")
+	if model and model:FindFirstChildOfClass("Humanoid") then
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		hum:TakeDamage(math.huge)
+	end
+end)
+		]]
+	end
+end)
+sbutton.MouseButton1Click:Connect(function()
+	local part = Instance.new("Part")
+	part.Size = Vector3.new(1,1,1)
+	part.Material = Enum.Material.SmoothPlastic
+	part.BrickColor = BrickColor.new("Bright blue")
+	part.Parent = workspace
+	part.Anchored = true
+	part.Position = camera.CFrame.Position + camera.CFrame.LookVector * 10
+	part.Name = "DisappearingBlock"
+	Selection:Set({part})
+	local scriptt = Instance.new("Script")
+	scriptt.Parent = part
+	scriptt.Source = [[
+local part = script.Parent
+local debounce = false
+part.Touched:Connect(function(hit)
+	local model = hit:FindFirstAncestorOfClass("Model")
+	if model and model:FindFirstChildOfClass("Humanoid") and not debounce then
+		part.Transparency = 0.5
+		debounce = true
+		wait(1)
+		part.Transparency = 1
+		part.CanCollide = false
+		wait(5)
+		debounce = false
+		part.Transparency = 0
+		part.CanCollide = true
+	end
+end)
+	]]
+end)
+function importAssetAsync(assetid:number)
+	local thing = InsertService:LoadAsset(assetid)
+	thing.Name = "The thing is inside this!"
+	thing.Parent = workspace
+end
+importMePhoneAssetsButton.MouseButton1Click:Connect(function()
+	specialWidget.Enabled = not specialWidget.Enabled
+end)
+actorsButton.MouseButton1Click:Connect(function()
+	importAssetAsync(83910409901420)
+end)
+combatButton.MouseButton1Click:Connect(function()
+	importAssetAsync(131584858134681)
+end)
+updateNotes.MouseButton1Click:Connect(function()
+	updateWidget.Enabled = not updateWidget.Enabled
+end)
+local RUNSERVICECONNECTION
+RUNSERVICECONNECTION = RunService.Heartbeat:Connect(function()
+	if RunService:IsRunning() then
+		print("MeGui Cant run during playtest! Sorry!")
+		dockWidget.Enabled = false
+		specialWidget.Enabled = false
+		RUNSERVICECONNECTION:Disconnect()
+	end
+end)
+
+
+
+
+
+--Entering Zone:Special things
+updateNotesLabel.Text = [[
+<ul>
+  <li>Special Assets are unavailable as of now.</li>
+</ul>
+]]
+updateNotesLabel.Size = UDim2.new(1,0,1,0)
+updateNotesLabel.BackgroundTransparency = 0.5
+gameNotes.TextColor3 = Color3.new(0,0,0)
+local adminSource = [[
+local commands = script.Commands
+local Players = game:GetService("Players")
+Players.PlayerAdded:Connect(function(plr)
+	plr.Chatted:Connect(function(msg)
+		msg = msg:lower()
+		if commands:FindFirstChild(msg:gsub("/", "",1):split(" ")[1]) then
+			require(commands:FindFirstChild(msg:gsub("/", "",1):split(" ")[1]))(table.concat(msg:split(" ")," ", 2):split(" "), require(script.Config))
+		end
+	end)
+end)
+
+]]
+adminButton.MouseButton1Click:Connect(function()
+	local scriptt = Instance.new("Script")
+	local folder = Instance.new("Folder")
+	scriptt.Parent = game.ServerScriptService
+	scriptt.Name = "Admin [Inserted]"
+	folder.Name = "Commands"
+	folder.Parent = scriptt
+	scriptt.Source = adminSource
+	configModule:Clone().Parent = scriptt
+end)
+
+seeGameNotes.Activated:Connect(function()
+	if plugin:GetSetting("2331Mephone_GameNotes"..game.Name) then
+		print(plugin:GetSetting("2331Mephone_GameNotes"..game.Name))
+	end
+end)]]></ProtectedString>
+			<int64 name="SourceAssetId">-1</int64>
+			<BinaryString name="Tags"></BinaryString>
+		</Properties>
+		<Item class="ModuleScript" referent="RBXB97ECB90A5A74E76A4F699C531EB76AD">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<string name="Name">Config</string>
+				<string name="ScriptGuid">{D8435321-0C7B-4B9B-BCE2-18B9D1FF4EA1}</string>
+				<ProtectedString name="Source"><![CDATA[local config = {}
+local Players = game:GetService("Players")
+config.getPlayer = function(self, name:string)
+	name = name:lower()
+	for i,v in pairs(Players:GetPlayers()) do
+		if v.Name:find(name) or v.DisplayName:find(name) then
+			return v
+		end
+	end
+end
+config.getPlayerArray = function(self, array:{string})
+	local returned = {}
+	for i,v in pairs(Players:GetPlayers()) do
+		for _,av in pairs(array) do
+			if v.Name:find(av) or v.DisplayName:find(av) then
+				table.insert(returned, v)
+			end
+		end
+	end
+	return returned
+end
+
+
+return config
+]]></ProtectedString>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags"></BinaryString>
+			</Properties>
+		</Item>
+	</Item>
+</roblox>
